@@ -75,3 +75,26 @@ def extract_metadata(filename, episode):
     return meta
 
 
+def parse_selection(selection, max_num):
+    """Parse '1,3,5-10,15' into indices."""
+    indices = set()
+    for part in selection.split(','):
+        part = part.strip()
+        if not part:
+            continue
+        if '-' in part:
+            try:
+                start, end = map(int, part.split('-', 1))
+                indices.update(range(start, end + 1))
+            except ValueError:
+                continue
+        else:
+            try:
+                idx = int(part)
+                if 1 <= idx <= max_num:
+                    indices.add(idx)
+            except ValueError:
+                continue
+    return sorted(indices)
+
+
