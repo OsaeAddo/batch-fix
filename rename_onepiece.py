@@ -98,3 +98,59 @@ def parse_selection(selection, max_num):
     return sorted(indices)
 
 
+def collect_files(patterns, directory=None, from_file=None, select_mode=False):
+    files = []
+
+    if from_file:
+        with open(from_file, 'r', encoding='utf-8') as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith('#'):
+                    files.append(line)
+
+    elif select_mode and directory:
+        all_files = sorted([f for f in os.listdir(directory)
+                          if os.path.isfile(os.path.join(directory, f))])
+        if not all_files:
+            print(f"{YELLOW}No files in directory.{RESET}")
+            sys.exit(0)
+
+        print(f"\n{BOLD}Files in {directory}:{RESET}")
+        for i, fname in enumerate(all_files, 1):
+            print(f"  {CYAN}{i:>3}{RESET}. {fname}")
+
+        print(f"\n{BOLD}Select files to rename:{RESET}")
+        print("  Format: 1,3,5-10,15  |  'all' for everything  |  'q' to quit")
+        sel = input("> ").strip()
+
+        if sel.lower() in ('q', 'quit', 'exit'):
+            sys.exit(0)
+        if sel.lower() == 'all':
+            files = [os.path.join(directory, f) for f in all_files]
+        else:
+            idxs = parse_selection(sel, len(all_files))
+            files = [os.path.join(directory, all_files[i - 1]) for i in idxs]
+
+    elif directory:
+        files = [os.path.join(directory, f) for f in os.listdir(directory)
+                if os.path.isfile(os.path.join(directory, f))]
+
+    else:
+        for pat in patterns:
+            if os.path.isfile(pat):
+                files.append(pat)
+            else:
+                files.extend(glob.glob(pat))
+
+    # Deduplicate & validate
+    seen = set()
+    unique = []
+    for f in files:
+        if os.path.isfile(f):
+            abs_p = os.path.abspath(f)
+            if abs_p not in seen:
+                seen.add(abs_p)
+                unique.append(f)
+    return sorted(unique)
+
+
