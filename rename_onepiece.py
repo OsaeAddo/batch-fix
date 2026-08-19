@@ -53,5 +53,25 @@ def extract_episode(filename):
     return None
 
 
+def extract_metadata(filename, episode):
+    """Keep quality tags, subtitles, codec info, etc."""
+    name = os.path.basename(filename)
+    name_no_ext = os.path.splitext(name)[0]
+    ep_str = str(episode)
 
-    main()
+    # Strip episode identifier
+    meta = re.sub(r'E\d+', '', name_no_ext, flags=re.IGNORECASE, count=1)
+    meta = re.sub(r'(?<!\d)' + re.escape(ep_str) + r'(?!\d)', '', meta, count=1)
+
+    # Strip show name and season
+    meta = re.sub(r'One Piece', '', meta, flags=re.IGNORECASE)
+    meta = re.sub(r'S\d+', '', meta, flags=re.IGNORECASE)
+
+    # Clean up leftover separators
+    meta = re.sub(r'^[ \-_.–—]+', '', meta)
+    meta = re.sub(r'[ \-_.–—]+$', '', meta)
+    meta = re.sub(r'\s+', ' ', meta).strip()
+
+    return meta
+
+
